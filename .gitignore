@@ -1,0 +1,135 @@
+# Crear .gitignore mejorado
+cat > .gitignore << EOL
+# ===========================================
+# ARCHIVOS SENSIBLES Y CREDENCIALES
+# ===========================================
+.env
+.env.local
+.env.production
+.env.development
+*.env
+config.py
+config.json
+config.yml
+config.yaml
+secrets.json
+credentials.json
+service_account.json
+*.key
+*.pem
+*.p12
+*.crt
+
+# ===========================================
+# ARCHIVOS DE DATOS Y MEDIA
+# ===========================================
+data/
+database/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+imagenes/
+video/
+audios/
+documents/
+downloads/
+uploads/
+temp/
+tmp/
+config/
+
+# ===========================================
+# CARPETAS SENSIBLES CON SUBDIRECTORIOS
+# ===========================================
+Claves de Acceso Google Sheets/
+**/Claves de Acceso Google Sheets/
+credentials/
+**/credentials/
+keys/
+**/keys/
+tokens/
+**/tokens/
+secrets/
+**/secrets/
+
+# ===========================================
+# ARCHIVOS DE PYTHON
+# ===========================================
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ===========================================
+# ENTORNOS VIRTUALES
+# ===========================================
+venv/
+**/venv/
+ENV/
+env/
+.venv/
+**/.venv/
+
+# ===========================================
+# ARCHIVOS DEL SISTEMA
+# ===========================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ===========================================
+# ARCHIVOS DE IDE/EDITORES
+# ===========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ===========================================
+# ARCHIVOS DE BACKUP
+# ===========================================
+backup/
+**/backup/
+*.bak
+*.backup
+
+# ===========================================
+# NGROK (si usas ngrok)
+# ===========================================
+ngrok.yml
+**/ngrok.yml
+.ngrok2/
+ngrok.log
+
+# ===========================================
+# TELEGRAM (archivos de sesión, caché, etc.)
+# ===========================================
+*.session
+telegram_cache/
+bot_cache/
+EOL
