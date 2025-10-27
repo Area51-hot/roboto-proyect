@@ -7,8 +7,9 @@ from telebot.types import ForceReply                # Citar mensajes /
 from telebot.types import InlineKeyboardMarkup      # Crea los botones Inline.
 from telebot.types import InlineKeyboardButton      # Define los botones Inline.
 import time                                         # Para dar tiempo de espera
-import threading                                    # Para crear hilos
+import threading                                    # Para crear hilos 
 from random import randint                          # Para generar numeros aleatorios
+import re
 from flask import Flask, request                    # Para crear el servidor web
 from pyngrok import ngrok, conf                     # Para crear el tunel de conexion / URL Publica como endpoint para la aplicacion
 from waitress import serve                         # Para crear el servidor web
@@ -19,6 +20,7 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 import json
+import csv
 
 
 
@@ -32,9 +34,9 @@ import json
 """
 
 
-N_RES_PAG = 6                                              # Número máximo de resultados que muestra cada página
+N_RES_PAG = 6                                               # Número máximo de resultados que muestra cada página
 MAX_ANCHO_ROW = 8                                           # Número máximo de botones Por fila que se muestran // maximo 8
-DIR = {"busquedas":"./busquedas/"}                          # Definimos la ruta dónde Guardamos el resultado de las búsquedas
+DIR = {"busquedas":"./busquedas/", "datos_servicios":"./datos_servicios/"}                          # Definimos la ruta dónde Guardamos el resultado de las búsquedas
 for key in DIR:                                             # Creamos los directorios definidos
     try:
         os.mkdir(key) 
@@ -60,8 +62,45 @@ def wephook():                                          # Creamos la funcion par
         json_string = request.stream.read().decode("utf-8") # Leemos el mensaje recibido // Decodifica de bite a un objeto propio de la libreria de telebot
         update = telebot.types.Update.de_json(json_string)  #Variable= Update // Clase dentro de la libreria de Telebot (telebot.types.Update.de_json) 
         bot.process_new_updates([update])                   # Con el objeto Bot y el metodo  process_new_updates, secibe como argumento una lista ([update])
-        return "Ok", 200            # Codigo de respuesta, enviando el codigo, parte de la gestion del servidor web
+        return "Ok", 200                                    # Codigo de respuesta, enviando el codigo, parte de la gestion del servidor web
 
+
+
+
+
+
+
+
+@bot.message_handler(commands=["start", "inicio", "iniciar" ])    #NEWS - Decoradores son funciones que reciben como parametro de entrada una funcion y devuelven otra funcion.
+def cmd_star(message):
+    
+    bot.reply_to(message, "Hola como andamios?" )   # Responde al mensaje que activa el comando.
+    print(message.chat.id)                            # Muestra en consola el ID del chat.
+
+    botones = ReplyKeyboardRemove() # Removemos las botoneras al iniciar el bot.
+    bot.send_message(message.chat.id , "Hola, Soy el Bot de AddSolution, " )
+
+    bot.send_message(message.chat.id , "Un Bot Asistente creado para Encontrar la solucion a tus problemas" )
+
+    bot.send_message(message.chat.id, "Prodras navegar por los siguientes comandos: " + "\n/iniciar" + "\n/Solicitar_servicio" + "\n/ayuda" + "\n/new" + "\n/data" + "\n/info " + "\n/boom" + "\n/naturalpic" + "\n/area51pic" + "\n/iapic" + "\n/naturalvideo" + "\n/area51video" + "\n/iavideo" +"\n/alta_datos" + "\n/textohtml"  )
+    time.sleep(1)
+    bot.send_message(message.chat.id, "Estoy listo para ayudarte", reply_markup=botones)
+
+
+
+
+
+
+
+#--------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
+
+
+#-------------------------------------------------------Comando que muestra texto formmateado--------------------------------------------------------------------------- 
 
 @bot.message_handler(commands=['textohtml'])
 def cmd_inicio(message): 
@@ -83,67 +122,7 @@ def cmd_inicio(message):
 
 
 
-
-#------------------------------------------------Comando Inicial ----------------------------------------------------------------
-
-@bot.message_handler(commands=["start", "inicio", "iniciar" ])    #NEWS - Decoradores son funciones que reciben como parametro de entrada una funcion y devuelven otra funcion.
-def cmd_star(message):
-    
-    bot.reply_to(message, "Hola como andamios?" )   # Responde al mensaje que activa el comando.
-
-    botones = ReplyKeyboardRemove() # Removemos las botoneras al iniciar el bot.
-    goma= bot.send_message(message.chat.id , "Hola, Soy el Bot de AmasArtec, pronto estare listo para mas para ofrecerte bienes y servicios" )
-    time.sleep(3)
-
-    #bot.delete_message(message.chat.id, goma.message_id)
-    bot.edit_message_text ("Un Bot Asistente creado para Mostrarte Articulos de buena calidad", message.chat.id, goma.message_id)
-    #bot.send_message(message.chat.id , "Un bot creado para Informar" )
-    time.sleep(2)
-    bot.send_message(message.chat.id, "Por el momento solo desarrolle los comandos: " + "\n/iniciar" + "\n/ayuda" + "\n/start" + "\n/new" + "\n/data" + "\n/info " + "\n/boom" + "\n/naturalpic" + "\n/area51pic" + "\n/iapic" + "\n/naturalvideo" + "\n/area51video" + "\n/iavideo" +"\n/alta_datos" )  
-    time.sleep(1)    
-    bot.send_message(message.chat.id, "Vuelve pronto, te espero", reply_markup=botones)
-    
-
-
-
-
-
-
-#---------------------------------------------------------------------------------------------------------------------------------- 
-
-
-
-
 #------------------------------------------------ Comando atento a los mensajes del usuario ------------------------------------------------
-
-@bot.message_handler(content_types=["text"])    # El bot estara atento a los mensajes de texto que le envie el usuario
-def cmd_atencion(message):
-    if message.text.starswith("/"):
-        bot.send_message(message.chat.id, "Comando no reconocido. Usa /ayuda para ver los comandos disponibles.")
-    else:
-        bot.send_message(message.chat.id, "Estoy aquí para ayudarte. ¿En qué puedo asistirte hoy?")
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -225,11 +204,6 @@ def comprobar_numero(message):
 
 
 
-@bot.message_handler(commands=['data'])
-def cmd_data(message):
-    documento = open("./data/libros/Manual Aire Acondicionado.pdf", "rb")
-    bot.send_document(message.chat.id, documento ,caption="Manual Aire Acondicionado")
-
 
     
     
@@ -287,7 +261,7 @@ def cmd_ayuda(message):
 
 
 
-#----------------------------------------Tomar datos--------------------------------------------------------- 
+#----------------------------------------Tomar datos Servicios--------------------------------------------------------- 
 """
 Comandos para la toma de datos del usuarios, Estos datos seran utilizados luego como variables para interactuar con el sistema.
 ya sea para agendar una cita, para hacer un pedido, 
@@ -296,8 +270,8 @@ ya sea para agendar una cita, para hacer un pedido,
 
 
 
-@bot.message_handler(commands=["alta"])
-def alta(message):
+@bot.message_handler(commands=["Solicitar_Electricista"])
+def Solicitar_Electricista(message):
 #Se le pide al usuario el nombre.
     botones = ForceReply()                                                                     #Se cita la respuesta/ Mensaje
     msg = bot.send_message(message.chat.id,"Cual es tu nombre?", reply_markup= botones) #Se le muestra al usuario la pregunta.
@@ -327,82 +301,231 @@ def preguntar_genero(message):                                                  
         msg = bot.send_message(message.chat.id,"ERROR: Genero invalido . \n Debes elegir una opcion.")
         bot.register_next_step_handler(msg, preguntar_genero)
     else:
-        usuarios[message.chat.id]["genero"]= message.text 
-        texto = "<b>Datos Introducidos: </b>\n" 
-        texto += f"<b>Nombre: </b>{usuarios[message.chat.id]['nombre']} \n"
-        texto += f"<b>Edad: </b>{usuarios[message.chat.id]['edad']} \n"
-        texto += f"<b>Genero: </b>{usuarios[message.chat.id]['genero']} \n"
-        botones = ReplyKeyboardRemove() # Removemos la botonera.
-        bot.send_message(message.chat.id, texto, parse_mode="html", reply_markup= botones)
-        print(usuarios)
-        #del usuarios[message.chat.id]  # Eliminael diccionario en casos de tener contener mucha informacion pesada.
-        
-        
-        # Save to Google Sheets
-        if save_to_sheets(usuarios[message.chat.id]):
-            texto += "\n✅ Datos guardados correctamente"
-        else:
-            texto += "\n❌ Error al guardar los datos"
-            
-        bot.send_message(message.chat.id, texto, parse_mode="html", reply_markup= botones)
-        print(usuarios)
+        usuarios[message.chat.id]["genero"] = message.text
+        # Continuar con la toma de datos: pedir zona
+        zonas = ["ZONA NORTE", "ZONA OESTE", "ZONA SUR", "CABA (CAPITAL FEDERAL)"]
+        botones = ReplyKeyboardMarkup(one_time_keyboard=True, input_field_placeholder="Elige una zona", resize_keyboard=True)
+        for zona in zonas:
+            botones.add(zona)
+        msg = bot.send_message(message.chat.id, "¿En qué zona se encuentra el lugar donde prestaremos el servicio?", reply_markup=botones)
+        bot.register_next_step_handler(msg, preguntar_zona)
 
 
-# Google Sheets API configuration
-SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
-SPREADSHEET_ID = 'your_spreadsheet_id_here'  # Get this from your Google Sheet URL
-RANGE_NAME = 'Sheet1!A:D'  # Adjust based on your sheet name and desired range
+def preguntar_zona(message):
+    zona = message.text
+    usuarios[message.chat.id]["zona"] = zona
+    # Continuar con la toma de datos: pedir dirección específica
+    markup = ForceReply()
+    msg = bot.send_message(message.chat.id, f"¿Cuál es la dirección exacta en {zona} donde prestaremos el servicio?", reply_markup=markup)
+    bot.register_next_step_handler(msg, preguntar_direccion_alta)
 
-def get_google_sheets_service():
-    """Gets Google Sheets API service"""
-    creds = None
-    try:
-        with open('token.json', 'r') as token:
-            creds = Credentials.from_authorized_user_file('token.json', SCOPES)
-    except FileNotFoundError:
-        flow = InstalledAppFlow.from_client_secrets_file(
-            'credentials.json', SCOPES)
-        creds = flow.run_local_server(port=0)
-        with open('token.json', 'w') as token:
-            token.write(creds.to_json())
-    
-    try:
-        service = build('sheets', 'v4', credentials=creds)
-        return service
-    except HttpError as error:
-        print(f"An error occurred: {error}")
-        return None
+def preguntar_direccion_alta(message):
+    usuarios[message.chat.id]["direccion"] = message.text or ""
+    # Preguntar categoría de servicio eléctrico
+    categorias = [
+        "REPARACIONES ELÉCTRICAS",
+        "INSTALACIONES NUEVAS",
+        "EMERGENCIAS ELÉCTRICAS",
+        "ACTUALIZACIONES Y MODERNIZACIÓN",
+        "ESPECIALIZADOS POR ÁREA",
+        "OTROS SERVICIOS"
+    ]
+    botones = ReplyKeyboardMarkup(one_time_keyboard=True, input_field_placeholder="Elige una categoría", resize_keyboard=True)
+    # Añadir en filas de 1-2
+    for i in range(0, len(categorias), 2):
+        botones.row(*categorias[i:i+2])
+    msg = bot.send_message(message.chat.id, "¿Qué categoría de servicio eléctrico necesitas?", reply_markup=botones)
+    bot.register_next_step_handler(msg, preguntar_categoria)
 
-def save_to_sheets(user_data):
-    """Saves user data to Google Sheets"""
-    try:
-        service = get_google_sheets_service()
-        if not service:
-            return False
-            
-        # Prepare the data
-        values = [[
-            user_data.get('nombre', ''),
-            user_data.get('edad', ''),
-            user_data.get('genero', ''),
-            time.strftime('%Y-%m-%d %H:%M:%S')  # Timestamp
-        ]]
+
+def preguntar_categoria(message):
+    categoria = message.text
+    usuarios[message.chat.id]["categoria"] = categoria
+    usuarios[message.chat.id]["servicio"] = "Electricista"  # Siempre Electricista
+
+    subcategorias = {
+        "REPARACIONES ELÉCTRICAS": [
+            "Fallas en tomacorrientes: No tiene corriente, Chispa al conectar, Está suelto o flojo, Quemado o oscurecido",
+            "Problemas con interruptores: No enciende la luz, Hace ruido (zumbido), Está caliente al tacto, Funciona intermitentemente",
+            "Fallos en iluminación: Lámpara no enciende, Focos se queman frecuentemente, Luz parpadea, Dimmers no funcionan",
+            "Tablero eléctrico: Disyuntor salta constantemente, Breaker no funciona, Ruidos en el tablero, Quemaduras visibles"
+        ],
+        "INSTALACIONES NUEVAS": [
+            "Instalación de tomacorrientes: Punto adicional en habitación, Tomas especiales (220V), Tomas para aire acondicionado, Tomas para cocina",
+            "Instalación de interruptores: Nuevo punto de luz, Interruptor doble/triple, Interruptor con dimmer, Interruptor inteligente",
+            "Circuitos nuevos: Circuito exclusivo para cocina, Circuito para baño, Circuito para lavadero, Circuito para oficina"
+        ],
+        "EMERGENCIAS ELÉCTRICAS": [
+            "Cortes de energía: Casa sin luz total, Parte de la casa sin luz, Luz intermitente en toda la casa",
+            "Cortocircuitos: Olor a quemado, Chispas visibles, Humo de instalaciones, Disyuntor no rearma",
+            "Riesgos eléctricos: Cableado expuesto, Agua en instalaciones, Equipos electrodomésticos quemados, Calentamiento en paredes"
+        ],
+        "ACTUALIZACIONES Y MODERNIZACIÓN": [
+            "Actualización de tablero: Cambio de fusibles a breakers, Instalación de disyuntor diferencial, Tablero modular moderno, Protección contra rayos",
+            "Cableado nuevo: Reemplazo de cableado antiguo, Cableado para renovación, Instalación a nueva norma, Cableado subterráneo",
+            "Sistemas inteligentes: Domótica básica, Interruptores programables, Control por app, Automatización residencial"
+        ],
+        "ESPECIALIZADOS POR ÁREA": [
+            "Cocina: Instalación para horno eléctrico, Tomas para electrodomésticos, Iluminación bajo muebles, Campana extractora",
+            "Baños: Tomas especiales IP44, Calefones termotanques, Iluminación espejo, Extractores de aire",
+            "Exteriores: Iluminación jardín, Tomas exteriores, Sistemas de riego, Pérgolas y quinchos",
+            "Oficina/Hogar: UPS y estabilizadores, Tomas de red ethernet, Iluminación especializada, Puntos de carga múltiples"
+        ],
+        "OTROS SERVICIOS": [
+            "Instalación de sistemas de tierra",
+            "Instalación de protectores de sobretensión",
+            "Instalación de sistemas de respaldo (UPS)",
+            "Instalación de sistemas de energía solar"
+        ]
+    }
+
+    if categoria in subcategorias:
+        botones = ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
+        for subcat in subcategorias[categoria]:
+            botones.add(subcat.split(":")[0])  # Solo el título antes de los dos puntos
+        msg = bot.send_message(message.chat.id, f"Selecciona la subcategoría para {categoria}:", reply_markup=botones)
+        bot.register_next_step_handler(msg, preguntar_subcategoria)
+    else:
+        msg = bot.send_message(message.chat.id, "Categoría no válida. Elige una opción del menú.")
+        bot.register_next_step_handler(msg, preguntar_categoria)
+
+
+def preguntar_subcategoria(message):
+    usuarios[message.chat.id]["subcategoria"] = message.text or ""
+    # Pedir descripción
+    markup = ForceReply()
+    msg = bot.send_message(message.chat.id, "Describe brevemente el problema o trabajo a realizar:", reply_markup=markup)
+    bot.register_next_step_handler(msg, preguntar_descripcion_servicio)
+
+
+def preguntar_descripcion_servicio(message):
+    usuarios[message.chat.id]["descripcion"] = message.text or ""
+    # Pedir foto opcional
+    msg = bot.send_message(message.chat.id, "Si puedes, envía una foto del problema (opcional). Si no, escribe 'no'.")
+    bot.register_next_step_handler(msg, preguntar_foto_servicio)
+
+
+def preguntar_foto_servicio(message):
+    # Guardar foto si existe; descargarla y guardarla en ./fotos_servicios/
+    cid = message.chat.id
+    usuarios.setdefault(cid, {})
+    usuarios[cid].setdefault("foto_file_id", None)
+    usuarios[cid].setdefault("foto_path", None)
+
+    if message.content_type == 'photo':
+        try:
+            # Mejor resolución
+            file_id = message.photo[-1].file_id
+            usuarios[cid]["foto_file_id"] = file_id
+
+            # Obtener información y descargar archivo desde Telegram
+            file_info = bot.get_file(file_id)
+            tg_path = file_info.file_path  # p.ej. 'photos/file_123.jpg'
+            file_bytes = bot.download_file(tg_path)
+
+            # Preparar carpeta destino
+            dest_dir = os.path.join(os.getcwd(), "fotos_servicios")
+            os.makedirs(dest_dir, exist_ok=True)
+
+            # Construir nombre de archivo seguro con nombre, direccion, servicio, subcategoria
+            nombre = usuarios[cid].get('nombre', '') or ''
+            direccion = usuarios[cid].get('direccion', '') or ''
+            servicio = usuarios[cid].get('servicio', '') or ''
+            subcategoria = usuarios[cid].get('subcategoria', '') or ''
+            # Sanitizar texto para nombre de archivo
+            def _safe(s):
+                s = str(s)
+                s = s.strip()
+                s = re.sub(r"[^A-Za-z0-9ñÑáéíóúÁÉÍÓÚ _-]", "_", s)
+                s = re.sub(r"\s+", "_", s)
+                return s[:60]
+
+            safe_nombre = _safe(nombre) or "sin_nombre"
+            safe_direccion = _safe(direccion) or "sin_direccion"
+            safe_servicio = _safe(servicio) or "sin_servicio"
+            safe_subcategoria = _safe(subcategoria) or "sin_subcategoria"
+            ts = int(time.time())
+
+            _, ext = os.path.splitext(tg_path)
+            if not ext:
+                ext = ".jpg"
+
+            filename = f"{safe_nombre}_{safe_direccion}_{safe_servicio}_{safe_subcategoria}_{ts}{ext}"
+            local_path = os.path.join(dest_dir, filename)
+
+            with open(local_path, "wb") as f:
+                f.write(file_bytes)
+
+            usuarios[cid]["foto_path"] = local_path
+        except Exception as e:
+            print(f"Error descargando/guardando foto: {e}")
+            usuarios[cid]["foto_file_id"] = None
+            usuarios[cid]["foto_path"] = None
+    else:
+        # El usuario puede contestar 'no' o enviar texto; no hay imagen
+        usuarios[cid]["foto_file_id"] = None
+        usuarios[cid]["foto_path"] = None
+
+    # Enviar toda la info al canal correspondiente según servicio
+    servicio = usuarios[message.chat.id].get('servicio', '')
+    categoria = usuarios[message.chat.id].get('categoria', '')
+    subcat = usuarios[message.chat.id].get('subcategoria', '')
+    descripcion = usuarios[message.chat.id].get('descripcion', '')
+    direccion = usuarios[message.chat.id].get('direccion', '')
+    nombre = usuarios[message.chat.id].get('nombre', '')
+    edad = usuarios[message.chat.id].get('edad', '')
+
+    zona = usuarios[message.chat.id].get('zona', '')
+    texto = f"Nuevo pedido de servicio:\n\nNombre: {nombre}\nEdad: {edad}\nZona: {zona}\nDireccion: {direccion}\nServicio: {servicio}\nCategoria: {categoria}\nSubcategoria: {subcat}\nDescripcion: {descripcion}\nChatID usuario: {message.chat.id}"
+
+    # Intentar enviar al canal definido por la variable 'chat_electrisista' si existe
+    if 'chat_electrisista' in globals() and globals().get('chat_electrisista'):
+        chat_destino = globals().get('chat_electrisista')
+        try:
+            # Si guardamos la foto en disco, enviarla desde archivo; si no, intentar con file_id
+            foto_path = usuarios[message.chat.id].get('foto_path')
+            if foto_path and os.path.exists(foto_path):
+                with open(foto_path, 'rb') as ph:
+                    bot.send_photo(chat_destino, ph, caption=texto)
+            elif usuarios[message.chat.id].get('foto_file_id'):
+                bot.send_message(chat_destino, texto)
+                bot.send_photo(chat_destino, usuarios[message.chat.id].get('foto_file_id'), caption=texto)
+            else:
+                bot.send_message(chat_destino, texto)
+        except Exception as e:
+            print(f"Error al enviar al canal: {e}")
+    else:
+        # Si no hay canal configurado, imprimir en consola (y opcionalmente enviar al mismo bot admin)
+        print("chat_electrisista no configurado. Mensaje:")
+        print(texto)
+
+    # Guardar datos en CSV
+    csv_path = os.path.join(os.getcwd(), "datos_servicios", "Electricista.csv")
+    file_exists = os.path.isfile(csv_path)
+    with open(csv_path, mode='a', newline='', encoding='utf-8') as file:
+        writer = csv.writer(file)
+        if not file_exists:
+            writer.writerow(['Nombre', 'Edad', 'Genero', 'Zona', 'Direccion', 'Servicio', 'Categoria', 'Subcategoria', 'Descripcion', 'ChatID', 'Foto_Path'])
+            writer.writerow([
+                usuarios[message.chat.id].get('nombre', ''),
+                usuarios[message.chat.id].get('edad', ''),
+                usuarios[message.chat.id].get('genero', ''),
+                usuarios[message.chat.id].get('zona', ''),
+                usuarios[message.chat.id].get('direccion', ''),
+                usuarios[message.chat.id].get('servicio', ''),
+                usuarios[message.chat.id].get('categoria', ''),
+                usuarios[message.chat.id].get('subcategoria', ''),
+                usuarios[message.chat.id].get('descripcion', ''),
+                message.chat.id,
+                usuarios[message.chat.id].get('foto_path', '')
+            ])
+
+    # Confirmar al usuario
+    bot.send_message(message.chat.id, "Gracias — tu solicitud ha sido enviada. En breve un profesional se contactará contigo.")
+    print(f"Solicitud guardada en usuarios[{message.chat.id}]:", usuarios[message.chat.id])
         
-        body = {'values': values}
         
-        # Append the data to the sheet
-        result = service.spreadsheets().values().append(
-            spreadsheetId=SPREADSHEET_ID,
-            range=RANGE_NAME,
-            valueInputOption='RAW',
-            insertDataOption='INSERT_ROWS',
-            body=body
-        ).execute()
-        
-        return True
-    except HttpError as error:
-        print(f"An error occurred: {error}")
-        return False
+
 
 #----------------------------------------------------------------------------------------------------------------
 
@@ -665,6 +788,17 @@ def guarda_datos_test(message):
 En este modulo gestiona la ineraccion con los archivos.
 Envios de PDF, Excel >.
 """
+
+
+
+@bot.message_handler(commands=['pdf'])
+def cmd_data(message):
+    documento = open("./data/libros/Manual Aire Acondicionado.pdf", "rb")
+    bot.send_document(message.chat.id, documento ,caption="Manual Aire Acondicionado")
+    documento.close()  # ¡Importante cerrar el archivo después de usarlo, porque si no se cierra puede generar errores!
+
+
+
 #------------------------------------------------------------------------------------------------------------------------------------------------    
 
 
@@ -687,6 +821,7 @@ mostrar imagenes de productos a los clientes.
     Ejemplo: Catalogo interactivo.
 
 """
+
 
 
 
@@ -795,96 +930,7 @@ def respuesta_botones_inline(call): # Reaccionar a los botones que tienen Callba
 
 #------------------------------------------------------------------------------------------------------------------------
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-#-------------------------------------------------------Buscador en google-----------------------------------------------------------------
-"""Al recibir el mensaje el usuario no escribe nada despues del comando: /buscar al pasar por: texto_buscar = " ".join(message.text.split()[1:]) Devolvea una lista vacia = False   """
-
-
-@bot.message_handler(commands=['buscar'])           # No te olvides que el decorador comienza con "@"
-def cmd_buscar(message):
-    """Realiza una busqueda en Google y devuelve una lista de listas de los resultados con la siguiente estructura[ [], [], [] ] // [ [titulo, url], [titulo, url], [titulo, url] ] """
-    texto_buscar = " ".join(message.text.split()[1:])              # Separados por espacios (" ") El mensage de texto que contiene la data ("cerrar")  Separa las palabras en una lista .split y que quiero desde el elemnto 1 hasta el final [1:]
-    if not texto_buscar:                                         # Aca se verifica si hay parametros y /buscar no trae nada, arrojara False por lo tanto se debe controlar que quieres que pase si no ha escrito la busqueda.
-        
-        texto = 'debes Intrducir una Busqueda.\n'           
-        texto+= 'Ejemplo: \n'
-        texto+= f'<code>{message.text} Perro verde </code>'
-        bot.send_message(message.chat.id, texto, parse_mode='html')
-        return 1                                                   # Devolvemos ( 1 ) para indicar un "ERROR".
-    else:
-        print(f'Buscando en Google: "{texto_buscar}"')
-        url = f'https://www.google.es/search?q={texto_buscar.replace(" ", "+")}&num=100'    #Formatear el texto para la introduccion de variables// Cambiar el texto para quitarle los espacios {texto_buscar.replace(" ", "+")} he introducir un ( + )
-
-        user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99.0.4844.51 Safari/537.36"
-        headers = {"user-agent": user_agent}                        # Se definen los headers
-        res = requests.get(url, headers=headers, timeout=10)        # Se hace la peticion con request
-        if res.status_code != 200:                                  # Se controla si la preticion se hizo correctamente. // Si el código de respuesta es distinto a 200 entonces se ha producido un error
-            print(f'ERROR al buscar: {res.status_code} {res.reason}')
-            bot.send_message(message.chat.id, "Se ha producido un error. Inténtalo más tarde")    # Imprimo el código de respuesta y la razón
-            return 1                                                # función devuelve uno indicándonos que se ha producido un error
-        
-        else:                                                       # En caso contrario Si la petición fue correcta
-            soup = BeautifulSoup(res.text, "html.parser")           # Creamos la sopa, >.
-            elementos = soup.find_all("div", class_="g")            # Scrapeo / Obtenemos un lista de los objetos que nos interesan
-            lista = []                                              # Creamos una lista introduciendo los elementos que me interesa es scrapear
-            for elemento in elementos:                              # Corremos los elementos con un for
-                try:
-                    titulo = elemento.find("h3").text                 #Titulo del elemento que nos interesa
-                    url = elemento.find("a").attrs.get("href")          # url que esta en la Etiqueta ("a") atributo ("href")
-                    if not url.startswith("http"):                      # Si el texto no comienza con "html"
-                        url = "https://google.es" + url                 # Añade "https://google.es" al prinsipio de la URL
-                    if [titulo, url] in lista:                          # Se controlan elementos repetidos, Si el título y lo URL están en la lista pasa al siguiente ciclo "Continue"
-                        continue
-                    lista.append([titulo, url])                         # En caso contrario añadimos una lista Que contiene el título y la url
-                except:                                                 # Todo eso metido en un try: except:
-                    continue                                            # lo tanto si el elemento que estamos comprobando no tiene Título O URL Mediante el "except" pasa el siguiente ciclo
-            print(lista)                                                # Imprimimos la lista en la terminal para observarla
-    mostrar_pagina(lista,message.chat.id)
-
-
-def mostrar_pagina(lista, cid, pag=0, mid= None):  
-    markup=InlineKeyboardMarkup()                       # Creamos la botonera 
-    b_anterior= InlineKeyboardButton("<_", callback_data="anterior")
-    b_cerrar= InlineKeyboardButton("X", callback_data="cerrar")
-    b_siguiente= InlineKeyboardButton("_>", callback_data="Siguiente")
-    inicio = pag*N_RES_PAG
-    fin = pag*N_RES_PAG+N_RES_PAG
-    markup.row(b_anterior, b_cerrar, b_siguiente )
-    mensaje=f'<i> Resultados {inicio+1}-{fin} de {len(lista)}</i> \n\n'
-    n= 1
-    for item in lista[inicio:fin]:
-        mensaje+= f'<b>{n}</b> <a href="{item[1]}">{item[0]}</a> \n'
-        n+= 1
-    if mid:
-        bot.edit_message_text(mensaje, cid, reply_markup= markup, parse_mode="html", disable_web_page_preview= True)
-    else:
-        bot.send_message(cid, mensaje, reply_markup= markup, parse_mode="html", disable_web_page_preview= True)
-
-
-
-
-
-
-
-
+#------------------------------------------------------Comandos con Edicion de Mensajes----------------------------------------------------------------------------
 
 #------------------------------------------------------------------------------------------------------------------------
 
@@ -965,7 +1011,7 @@ def bot_mensajes_texto(message):
         welcometext = bot.send_message(message.chat.id, "<b> En este momento estoy en plena contruccion. </b>", parse_mode="html") # (x=) al mensaje enviado por el bot, le asignamos un id para poder editar el mensaje.
         time.sleep(2)
         bot.edit_message_text("<b> Si tienes alguna sugerencia, o preguntas.. contactanos.!!</b>", message.chat.id, welcometext.message_id, parse_mode="html")      #Editamos el mensaje enviado por el bot.
-        bot.send_message(idamtbot, "Esto se pone mejor") # Esta lineda de codigo envia un mensaje al canal de impreciones 3D
+        bot.send_message(idamtbot, "Esto se pone mejor") # Esta linea de codigo envia un mensaje al canal de impreciones 3D
         print(message.chat.id)
 #---------------------------------- -------------------------------------------------------------        
 """
@@ -993,41 +1039,40 @@ def bot_mensajes_texto(message):
 
 # MAIN------------------------------------------------------------------------ 
         
-"""def recibe_mensajes():    
-    bot.infinity_polling()
 
 
 
-if __name__ == "__main__":
-    bot.set_my_commands([
-        telebot.types.BotCommand("/iniciar", "Inicia el Bot"),
-        telebot.types.BotCommand("/boom", "Auto Destruccion"),
-    ""])
-    print('Iniciando Bot')
-    segundo_plano_hilo_bot= threading.Thread(name="segundo_plano", target= recibe_mensajes)
-    segundo_plano_hilo_bot.start()  
-    print('Bot iniciado')
-    bot.send_message(5483773059, "Estoy de vuelta")
-"""
 
 if __name__ == "__main__":
-    bot.set_my_commands([
-        telebot.types.BotCommand("/iniciar", "Inicia el Bot"),
+    bot.set_my_commands([      # Con esto definimos los comandos que tendra el bot en la barrra de comandos de Telegram
+        telebot.types.BotCommand("/iniciar", "Inicia el Bot"), 
         telebot.types.BotCommand("/boom", "Auto Destruccion"),
-    ""])
-    print("Thonny ha iniciado")
-    bot.remove_webhook()                                  # Eliminamos el Webhook en caso de que querramos hacer pruebas con el servidor web
+    ])
+
+    print("Roboto ha iniciado")
+    
+    bot.send_message(5483773059, "Estoy de vuelta") 
+    #bot.remove_webhook()                                  # Eliminamos el Webhook en caso de que querramos hacer pruebas con el servidor web
     #bot.infinity_polling()                                # Con esto, le decimos al bot que siga funcionando incluso si encuentra algún fallo.
     time.sleep(1)                                         # Esperamos 1 segundo
+    
     conf.get_default().config_path = "./config/ngrok.yml" # Configuramos el archivo de configuración de ngrok
-    conf.get_default().region = "sa"                      # Configuramos la región de ngrok
-    ngrok.set_auth_token(NGROK_TOKEN)                     # Configuramos el token de autenticación de ngrok
-    ngrok_tunel = ngrok.connect(5000, bind_tls=True)      # Creamos el túnel de conexión https // Que conecte el servdor local con una URL Publica
+
+    conf.get_default().region = "sa"                           # Configuramos la región de ngrok
+
+    ngrok.set_auth_token(NGROK_TOKEN)                           # Configuramos el token de autenticación de ngrok
+
+    ngrok_tunel = ngrok.connect(5000, bind_tls=True)            # Creamos el túnel de conexión https // Que conecte el servdor local con una URL Publica
+
     ngrok_url = ngrok_tunel.public_url                    # Obtenemos la URL pública del túnel
+    
     print (f"URL del servidor: {ngrok_url}")              # Imprimimos la URL del servidor
+    
     bot.remove_webhook()                                  # Eliminamos el Webhook que se halla establecido antes.
+    
     time.sleep(1)                                         # Esperamos 1 segundo para evitar Error.
     bot.set_webhook(url=ngrok_url)                        # Definimos el Webhook // con el objeto bot metodo (.set_webhook) Argumento URL Publica (url=ngrok_url)   
-    wep_server.run(host="0.0.0.0", port=5000)             # Ejecutamos el servidor web de prueba
+    
+    #wep_server.run(host="0.0.0.0", port=5000)            # Ejecutamos el servidor web de prueba------ Lo comentamos porque ya se encargha de ejecutar el server waitress con la funcion serve() que esta abajo.
     serve(wep_server, host="0.0.0.0", port=5000)          # Ejecutamos el servidor web de desarrollo en un entorno de produccion // serve() pide argumentos, 
     
